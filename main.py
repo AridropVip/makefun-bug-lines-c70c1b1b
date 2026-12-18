@@ -1,20 +1,39 @@
-"""Deterministic make.fun entry: writes one fixed line to /output/entry.txt.
+"""A bug-report subject line where the reporter is clearly at fault."""
 
-No dependencies, network, randomness, or secrets. For local testing only,
-falls back to ./output/entry.txt beside this file when /output is absent.
-"""
+import os
 
-from pathlib import Path
+SUBJECT = (
+    "BUG: App deleted the production database right after I clicked "
+    "the big red button labeled 'Delete production database (seriously, don't)'"
+)
 
-TEXT = "BUG: The 'Are you sure?' dialog let me click Yes, despite overwhelming evidence that I was not sure"
+LIMIT = 200
 
 
-def main() -> None:
-    output_dir = Path("/output")
-    if not output_dir.is_dir():
-        output_dir = Path(__file__).resolve().parent / "output"
-    output_dir.mkdir(parents=True, exist_ok=True)
-    (output_dir / "entry.txt").write_text(TEXT, encoding="utf-8")
+def build_entry():
+    line = SUBJECT
+    assert "\n" not in line
+    assert 1 <= len(line) <= LIMIT
+    assert line.startswith("BUG:")
+    assert "I clicked" in line
+    return line
+
+
+def write_entry(text):
+    try:
+        os.makedirs("/output", exist_ok=True)
+        with open("/output/entry.txt", "w", encoding="utf-8") as fh:
+            fh.write(text + "\n")
+    except OSError:
+        os.makedirs("output", exist_ok=True)
+        with open("output/entry.txt", "w", encoding="utf-8") as fh:
+            fh.write(text + "\n")
+
+
+def main():
+    line = build_entry()
+    write_entry(line)
+    print(line)
 
 
 if __name__ == "__main__":
